@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Rêves">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icons/favicon.png">
-<link rel="stylesheet" href="css/app.css">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href=favicon.png">
+<link rel="stylesheet" href="app.css">
 <script>
 // Applique l'apparence avant l'affichage (évite un flash de couleurs)
 try{const s=JSON.parse(localStorage.getItem('carnet-reves.settings')||'{}');const m=s.theme==='dark'||(s.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.mode=m?'dark':'light';document.documentElement.dataset.paper=s.paper||'lines';if(s.pinHash)document.documentElement.classList.add('locked')}catch(e){}
