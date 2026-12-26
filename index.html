@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr" data-mode="light" data-paper="lines">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carnet de rêves</title>
+<meta name="description" content="Ton journal de rêves, jour après jour.">
+<meta name="theme-color" content="#ece4d6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rêves">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="stylesheet" href="css/app.css">
+<script>
+// Applique l'apparence avant l'affichage (évite un flash de couleurs)
+try{const s=JSON.parse(localStorage.getItem('carnet-reves.settings')||'{}');const m=s.theme==='dark'||(s.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.mode=m?'dark':'light';document.documentElement.dataset.paper=s.paper||'lines';if(s.pinHash)document.documentElement.classList.add('locked')}catch(e){}
+</script>
+<style>.locked #app,.locked .fab{visibility:hidden}</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-moon"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="#fff1d6"/></svg></div>
+      <h1>Carnet de <em>rêves</em></h1>
+    </div>
+    <button class="iconbtn" id="btnSearch" aria-label="Rechercher"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <button class="iconbtn" id="btnToday" aria-label="Aller à aujourd'hui"><svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.4" fill="currentColor"/></svg></button>
+    <button class="iconbtn" id="btnBackup" aria-label="Sauvegarde"><svg class="icon" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5H7Z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg><span class="badge" id="backupBadge" hidden></span></button>
+    <button class="iconbtn" id="btnSettings" aria-label="Paramètres"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span class="badge" id="syncBadge" hidden></span></button>
+  </header>
+
+  <div class="binder">
+    <nav class="month-tabs" id="monthTabs" aria-label="Mois"></nav>
+    <div class="pages">
+      <section class="sheet-page" id="monthPage"></section>
+      <section id="dayPanel" aria-label="Page du jour">
+        <div class="day-head">
+          <button class="iconbtn back" id="dayBack" aria-label="Revenir au mois"><svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button>
+          <button class="iconbtn" id="dayPrev" aria-label="Jour précédent"><svg class="icon" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
+          <div class="ttl"><b id="dayTitle"></b><span id="daySub"></span></div>
+          <button class="iconbtn" id="dayNext" aria-label="Jour suivant"><svg class="icon" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+        </div>
+        <div id="dayPage" class="paper ruled"></div>
+      </section>
+    </div>
+    <nav class="year-tabs" id="yearTabs" aria-label="Années"></nav>
+  </div>
+</div>
+
+<button class="fab" id="fab"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Noter un rêve</button>
+<div class="banner" id="banner" hidden></div>
+<div class="scrim" id="scrim"></div>
+
+<!-- ============ Éditeur ============ -->
+<div class="sheet tall" id="editor" role="dialog" aria-label="Écrire un rêve">
+  <div class="sheet-bar">
+    <button class="txtbtn" id="edCancel">Annuler</button>
+    <div class="grow">
+      <label class="datepill"><svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span id="edDateLabel"></span><input type="date" id="edDate"></label>
+    </div>
+    <button class="txtbtn strong" id="edSave">OK</button>
+  </div>
+  <div class="ed-body paper">
+    <input id="edTitle" placeholder="Un titre ? (facultatif)" autocomplete="off" enterkeyhint="next">
+    <textarea id="edText" class="ruled" placeholder="Cette nuit, j'ai rêvé que…"></textarea>
+    <div class="ed-tags" id="edTags"></div>
+  </div>
+  <div class="ed-foot">
+    <button class="delbtn" id="edDelete" aria-label="Supprimer ce rêve" hidden><svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+    <button class="mic" id="edMic"><svg class="icon" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micLabel">Dicter mon rêve</span><span class="wave"><i></i><i></i><i></i><i></i></span></button>
+  </div>
+</div>
+
+<!-- ============ Recherche ============ -->
+<div class="sheet tall" id="search" role="dialog" aria-label="Recherche">
+  <div class="sheet-bar">
+    <label class="searchbox"><svg class="icon" viewBox="0 0 24 24" style="width:18px;height:18px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Un mot, un lieu, une personne…" autocomplete="off"></label>
+    <button class="txtbtn" data-close>Fermer</button>
+  </div>
+  <div class="sheet-body" id="results"></div>
+</div>
+
+<!-- ============ Paramètres ============ -->
+<div class="sheet tall" id="settings" role="dialog" aria-label="Paramètres">
+  <div class="sheet-bar"><h2>Paramètres</h2><button class="txtbtn" data-close>OK</button></div>
+  <div class="sheet-body">
+    <div class="stats" id="stats"></div>
+
+    <div class="group-title">Apparence</div>
+    <div class="group">
+      <div class="block"><div class="block-lbl">Thème</div>
+        <div class="seg" id="setTheme"><button data-v="auto">Auto</button><button data-v="light">Jour</button><button data-v="dark">Nuit</button></div></div>
+      <div class="block"><div class="block-lbl">Couleur</div><div class="swatches" id="setAccent"></div></div>
+      <div class="block"><div class="block-lbl">Écriture</div><div class="fonts" id="setFont"></div></div>
+      <div class="block"><div class="block-lbl">Taille du texte <span id="sizeVal"></span></div><input type="range" id="setSize" min="15" max="26" step="1"></div>
+      <div class="block"><div class="block-lbl">Papier</div>
+        <div class="seg" id="setPaper"><button data-v="lines">Lignes</button><button data-v="dots">Points</button><button data-v="plain">Uni</button></div></div>
+    </div>
+
+    <div class="group-title">Carnet</div>
+    <div class="group">
+      <button class="row" data-open="notifSheet"><span class="ic"><svg class="icon" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></span><span class="lbl">Rappel du matin<small id="notifSummary">Une notification pour noter ton rêve</small></span><svg class="icon chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="row" data-open="pdfSheet"><span class="ic"><svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z"/><path d="M4 19.5A2 2 0 0 0 6 21h13M9 7h6"/></svg></span><span class="lbl">Carnet PDF<small>Tous tes rêves mis en page comme un livre</small></span><svg class="icon chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="row" data-open="syncSheet"><span class="ic"><svg class="icon" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.2L4 9M4 4v5h5M4 13a8 8 0 0 0 14.5 4.2L20 15M20 20v-5h-5"/></svg></span><span class="lbl">Synchronisation<small id="syncSummary"></small></span><svg class="icon chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="row" data-open="backupSheet"><span class="ic"><svg class="icon" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5H7Z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg></span><span class="lbl">Sauvegarde<small id="backupSummary"></small></span><svg class="icon chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="row" data-open="tagsSheet"><span class="ic"><svg class="icon" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/></svg></span><span class="lbl">Étiquettes<small>Lucide, Cauchemar… et les tiennes</small></span><svg class="icon chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="row" id="rowPin"><span class="ic"><svg class="icon" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span><span class="lbl">Code secret<small id="pinSummary"></small></span><svg class="icon chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+    <p class="note"><span id="privacyTxt">🔒 Tes rêves sont enregistrés uniquement sur cet appareil. Rien n'est envoyé sur Internet.</span><br>Carnet de rêves · version <span id="appVersion"></span></p>
+  </div>
+</div>
+
+<!-- ============ Rappel du matin ============ -->
+<div class="sheet tall sub" id="notifSheet" role="dialog" aria-label="Rappel du matin">
+  <div class="sheet-bar"><button class="txtbtn" data-back>‹ Retour</button><h2 style="text-align:center;padding:0">Rappel du matin</h2><span style="width:70px"></span></div>
+  <div class="sheet-body">
+    <div id="notifStatus"></div>
+    <div class="group">
+      <div class="block"><div class="block-lbl">Heure du rappel</div><input type="time" class="field" id="nTime"></div>
+      <div class="block"><div class="block-lbl">Jours</div><div class="days" id="nDays"></div></div>
+      <div class="block"><div class="block-lbl">Message</div><input class="field" id="nMsg" maxlength="120"></div>
+    </div>
+    <div class="group-title">Mise en route (une seule fois)</div>
+    <ol class="steps">
+      <li><b>Autorise les notifications</b> sur cet appareil.<br><button class="btn ghost" id="nEnable" style="margin-top:8px">Autoriser les notifications</button></li>
+      <li><b>Copie ton code de rappel.</b> Il contient l'heure, les jours et l'adresse de cet appareil.<br><button class="btn ghost" id="nCopy" style="margin-top:8px">Copier le code</button></li>
+      <li>Sur GitHub, ouvre ton dépôt → <b>Settings</b> → <b>Secrets and variables</b> → <b>Actions</b> → <b>New repository secret</b>. Nom : <code>RAPPEL_CONFIG</code>, valeur : colle le code. <a id="nSecretLink" class="txtbtn" style="padding:0" target="_blank" rel="noopener" hidden>Ouvrir la page GitHub ↗</a></li>
+      <li>Pour tester : onglet <b>Actions</b> → <b>Rappel du matin</b> → <b>Run workflow</b>. La notification arrive en moins d'une minute.</li>
+    </ol>
+    <p class="note">Si tu changes l'heure, les jours ou le message, recopie le code dans le même secret GitHub (bouton <b>Update</b>).<br>GitHub déclenche le robot toutes les 15 minutes environ, donc le rappel peut arriver avec quelques minutes de décalage.</p>
+    <button class="btn ghost wide" id="nTest">Afficher une notification d'essai ici</button>
+  </div>
+</div>
+
+<!-- ============ PDF ============ -->
+<div class="sheet tall sub" id="pdfSheet" role="dialog" aria-label="Carnet PDF">
+  <div class="sheet-bar"><button class="txtbtn" data-back>‹ Retour</button><h2 style="text-align:center;padding:0">Carnet PDF</h2><span style="width:70px"></span></div>
+  <div class="sheet-body">
+    <div class="group">
+      <div class="block"><div class="block-lbl">Titre du carnet</div><input class="field" id="pTitle" maxlength="60"></div>
+      <div class="block"><div class="block-lbl">Ton nom <span>(facultatif)</span></div><input class="field" id="pAuthor" maxlength="60"></div>
+      <div class="block"><div class="block-lbl">Période</div><select class="field" id="pRange"></select></div>
+      <div class="block"><div class="block-lbl">Format</div><div class="seg" id="pFormat"><button data-v="A5">A5 · livre</button><button data-v="A4">A4 · à imprimer</button></div></div>
+      <div class="block"><div class="block-lbl">Mise en page</div><div class="seg" id="pFlow"><button data-v="flow">À la suite</button><button data-v="page">Une page par jour</button></div></div>
+      <div class="block"><div class="block-lbl">Papier</div><div class="seg" id="pPaper"><button data-v="cream">Crème</button><button data-v="white">Blanc</button></div></div>
+    </div>
+    <p class="note">Le livre reprend ta police et ta couleur, avec une couverture, un sommaire, un intercalaire par année et par mois, et des numéros de page.</p>
+    <button class="btn wide" id="pMake">Créer mon carnet PDF</button>
+    <div class="progress" id="pProg" hidden><i></i></div>
+  </div>
+</div>
+
+<!-- ============ Synchronisation ============ -->
+<div class="sheet tall sub" id="syncSheet" role="dialog" aria-label="Synchronisation">
+  <div class="sheet-bar"><button class="txtbtn" data-back>‹ Retour</button><h2 style="text-align:center;padding:0">Synchronisation</h2><span style="width:70px"></span></div>
+  <div class="sheet-body">
+    <div id="syncStatus"></div>
+
+    <div id="syncOff">
+      <p class="note">Pour retrouver les mêmes rêves sur ton iPhone et ton iPad. Tes rêves sont <b>chiffrés sur l'appareil</b> avant d'être envoyés dans un dépôt GitHub <b>privé</b> qui t'appartient : sans ta phrase secrète, personne (GitHub compris) ne peut les lire.</p>
+      <div class="group-title">Première fois : à faire une seule fois</div>
+      <ol class="steps">
+        <li>Sur GitHub, crée un <b>nouveau dépôt privé</b> (par exemple <code>mes-reves</code>) en cochant <b>Private</b> et <b>Add a README file</b>. <a class="txtbtn" style="padding:0" target="_blank" rel="noopener" href="https://github.com/new">Ouvrir GitHub ↗</a></li>
+        <li>Crée un <b>jeton</b> : <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>. Dans « Repository access » : <b>Only select repositories</b> → ton dépôt. Dans « Repository permissions » : <b>Contents → Read and write</b>. Choisis la durée la plus longue possible. <a class="txtbtn" style="padding:0" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">Créer un jeton ↗</a></li>
+        <li>Remplis les trois champs ci-dessous, puis active.</li>
+      </ol>
+      <div class="group">
+        <div class="block"><div class="block-lbl">Dépôt <span>(pseudo/nom)</span></div><input class="field" id="syRepo" placeholder="ton-pseudo/mes-reves" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></div>
+        <div class="block"><div class="block-lbl">Jeton GitHub</div><input class="field" id="syToken" type="password" placeholder="github_pat_…" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></div>
+        <div class="block"><div class="block-lbl">Phrase secrète <span>(à retenir)</span></div><input class="field" id="syPass" type="password" autocomplete="off"></div>
+      </div>
+      <button class="btn wide" id="syGo">Activer la synchronisation</button>
+      <button class="btn ghost wide" id="syPaste" style="margin-top:10px">J'ai un code de mon autre appareil</button>
+      <p class="note" style="padding-top:12px">⚠️ La phrase secrète ne peut pas être récupérée : si tu l'oublies, les rêves du dépôt deviennent illisibles (ceux de l'appareil restent là). Utilise la même sur tous tes appareils.</p>
+    </div>
+
+    <div id="syncOn" hidden>
+      <button class="btn wide" id="syNow">Synchroniser maintenant</button>
+      <div class="group" style="margin-top:14px"><div class="block"><div class="block-lbl">Dépôt</div><div id="syInfo"></div></div></div>
+      <div id="syFix" hidden>
+        <div class="inline"><input class="field" id="syFixToken" type="password" placeholder="Nouveau jeton github_pat_…" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"><button class="btn" id="syFixGo">OK</button></div>
+        <p class="note" style="padding-top:8px">Crée-le comme la première fois (Contents : Read and write sur ton dépôt).</p>
+      </div>
+      <div class="group-title">Ajouter un autre appareil</div>
+      <p class="note">Copie le code ci-dessous, envoie-le-toi (Messages, Notes…), puis sur l'autre appareil : <b>Paramètres → Synchronisation → « J'ai un code »</b>. Le code contient ton jeton et ta phrase secrète : ne le partage avec personne.</p>
+      <button class="btn ghost wide" id="syCopy">Copier le code de synchronisation</button>
+      <button class="btn ghost wide" id="syOff" style="margin-top:10px">Arrêter sur cet appareil</button>
+      <p class="note" style="padding-top:12px">Arrêter ne supprime rien : les rêves restent ici et dans ton dépôt.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Sauvegarde ============ -->
+<div class="sheet tall sub" id="backupSheet" role="dialog" aria-label="Sauvegarde">
+  <div class="sheet-bar"><button class="txtbtn" data-back>‹ Retour</button><h2 style="text-align:center;padding:0">Sauvegarde</h2><span style="width:70px"></span></div>
+  <div class="sheet-body">
+    <div id="backupStatus"></div>
+    <button class="btn wide" id="bSave">Sauvegarder maintenant</button>
+    <p class="note">Crée un fichier avec tous tes rêves et tes réglages. Choisis <b>Enregistrer dans Fichiers</b> puis <b>iCloud Drive</b> : il sera à l'abri même si tu changes d'iPhone.</p>
+    <button class="btn ghost wide" id="bRestore">Restaurer une sauvegarde</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+    <p class="note">Ajoute les rêves d'un fichier de sauvegarde, sans doublons. Sert aussi à passer de l'iPhone à l'iPad.</p>
+    <div class="group">
+      <div class="block"><div class="block-lbl">Me rappeler de sauvegarder</div>
+        <div class="seg" id="bEvery"><button data-v="7">Chaque semaine</button><button data-v="30">Chaque mois</button><button data-v="0">Jamais</button></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Étiquettes ============ -->
+<div class="sheet sub" id="tagsSheet" role="dialog" aria-label="Étiquettes">
+  <div class="sheet-bar"><button class="txtbtn" data-back>‹ Retour</button><h2 style="text-align:center;padding:0">Étiquettes</h2><span style="width:70px"></span></div>
+  <div class="sheet-body">
+    <div class="chiplist" id="tagList"></div>
+    <div class="inline"><input class="field" id="tagNew" placeholder="Nouvelle étiquette" maxlength="24" enterkeyhint="done"><button class="btn" id="tagAdd">Ajouter</button></div>
+    <p class="note">Retirer une étiquette ne l'enlève pas des rêves déjà écrits.</p>
+  </div>
+</div>
+
+<!-- ============ Ajouter une année ============ -->
+<div class="sheet sub" id="yearSheet" role="dialog" aria-label="Ajouter une année">
+  <div class="sheet-bar"><h2>Ouvrir une autre année</h2><button class="txtbtn" data-back>Annuler</button></div>
+  <div class="sheet-body">
+    <p class="note">Pour retrouver une année passée, y recopier d'anciens rêves, ou préparer une année à venir (par exemple 2027). L'intercalaire reste dans ton carnet.</p>
+    <div class="inline" style="margin-top:0"><input class="field" id="yearInput" type="number" inputmode="numeric" min="1900" max="2100" placeholder="2027"><button class="btn" id="yearGo">Ouvrir</button></div>
+    <div id="yearExtraWrap" hidden><p class="note" style="padding-top:16px">Intercalaires vides ajoutés (✕ pour en retirer un) :</p><div class="chiplist" id="yearExtra"></div></div>
+  </div>
+</div>
+
+<!-- ============ Verrou ============ -->
+<div id="lock" hidden>
+  <h2 id="lockTitle">Carnet de rêves</h2>
+  <p id="lockMsg">Entre ton code</p>
+  <div class="pins" id="pins"><i></i><i></i><i></i><i></i></div>
+  <div class="keypad" id="keypad"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="js/app.js"></script>
+</body>
+</html>
